@@ -2,6 +2,7 @@ package com.example.btctracker.repository
 
 import com.example.btctracker.network.PriceData
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PortfolioTest {
@@ -53,5 +54,16 @@ class PortfolioTest {
             listOf("kraken-big", "wallet-small", "failed", "empty", "binance-unconfigured"),
             sorted.map { it.title }
         )
+    }
+
+    @Test
+    fun fakeChangePctComparesFakeToMarketPrice() {
+        val up = Portfolio(prices.copy(btcUsd = 150_000.0), fakePrice = true, sources = emptyList(), marketUsd = 100_000.0)
+        val down = Portfolio(prices.copy(btcUsd = 80_000.0), fakePrice = true, sources = emptyList(), marketUsd = 100_000.0)
+        val off = Portfolio(prices, fakePrice = false, sources = emptyList())
+
+        assertEquals(50.0, up.fakeChangePct!!, 1e-9)
+        assertEquals(-20.0, down.fakeChangePct!!, 1e-9)
+        assertNull(off.fakeChangePct)
     }
 }

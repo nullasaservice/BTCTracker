@@ -11,6 +11,10 @@ data class Portfolio(
     val totalBtc: Double
         get() = sources.sumOf { (it.status as? SourceStatus.Ok)?.btc ?: 0.0 }
 
+    // How far the simulated price is from the market price, in percent. Null outside fake mode.
+    val fakeChangePct: Double?
+        get() = if (fakePrice) (prices.btcUsd - marketUsd) / marketUsd * 100 else null
+
     val failedCount: Int
         get() = sources.count { it.status is SourceStatus.Failed }
 }
