@@ -5,7 +5,8 @@ import com.example.btctracker.network.PriceData
 data class Portfolio(
     val prices: PriceData,
     val fakePrice: Boolean,
-    val sources: List<SourceBalance>
+    val sources: List<SourceBalance>,
+    val marketUsd: Double = prices.btcUsd
 ) {
     val totalBtc: Double
         get() = sources.sumOf { (it.status as? SourceStatus.Ok)?.btc ?: 0.0 }

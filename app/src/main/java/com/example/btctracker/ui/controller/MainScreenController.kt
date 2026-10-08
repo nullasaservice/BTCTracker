@@ -40,6 +40,10 @@ class MainScreenController(
         )
     }
 
+    fun clearFakePrice() {
+        fakeController.clear()
+    }
+
     fun load() {
 
         CoroutineScope(Dispatchers.Main).launch {

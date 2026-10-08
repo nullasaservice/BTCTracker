@@ -12,10 +12,13 @@ import com.google.android.material.tabs.TabLayoutMediator
 
 class PortfolioView(
     root: View,
-    onConfigure: () -> Unit
+    onConfigure: () -> Unit,
+    onClearFakePrice: () -> Unit
 ) {
 
-    private val fakeBanner: TextView = root.findViewById(R.id.txtFakeBanner)
+    private val fakeBanner: View = root.findViewById(R.id.cardFakeBanner)
+    private val fakeTitle: TextView = root.findViewById(R.id.txtFakeTitle)
+    private val fakeSubtitle: TextView = root.findViewById(R.id.txtFakeSubtitle)
     private val priceUsd: TextView = root.findViewById(R.id.txtPriceUsd)
     private val priceEur: TextView = root.findViewById(R.id.txtPriceEur)
     private val totalBtc: TextView = root.findViewById(R.id.txtTotalBtc)
@@ -29,8 +32,12 @@ class PortfolioView(
 
     private val adapter = SourceCardAdapter(onConfigure)
 
+    var marketUsd: Double? = null
+        private set
+
     init {
         pager.adapter = adapter
+        root.findViewById<View>(R.id.btnClearFake).setOnClickListener { onClearFakePrice() }
         pager.offscreenPageLimit = 1
         pager.setPageTransformer(
             MarginPageTransformer(root.resources.getDimensionPixelSize(R.dimen.card_page_margin))
@@ -55,9 +62,12 @@ class PortfolioView(
         error.visibility = View.GONE
 
         val prices = portfolio.prices
+        marketUsd = portfolio.marketUsd
         val total = portfolio.totalBtc
 
         fakeBanner.visibility = if (portfolio.fakePrice) View.VISIBLE else View.GONE
+        fakeTitle.text = "Simulating BTC at ${Format.fiat(prices.btcUsd, "USD")}"
+        fakeSubtitle.text = "Market price: ${Format.fiat(portfolio.marketUsd, "USD")}"
 
         priceUsd.text = Format.fiat(prices.btcUsd, "USD")
         priceEur.text = Format.fiat(prices.btcEur, "EUR")

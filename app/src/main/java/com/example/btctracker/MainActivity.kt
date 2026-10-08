@@ -25,11 +25,13 @@ class MainActivity : AppCompatActivity() {
 
         val repo = PortfolioRepository(Storage(this))
 
-        val portfolioView = PortfolioView(findViewById(android.R.id.content)) {
-            controller.openSettings()
-        }
+        val portfolioView = PortfolioView(
+            findViewById(android.R.id.content),
+            onConfigure = { controller.openSettings() },
+            onClearFakePrice = { controller.clearFakePrice() }
+        )
 
-        val fakeController = FakePriceController(fakeBtn) {
+        val fakeController = FakePriceController(fakeBtn, { portfolioView.marketUsd }) {
             controller.load()
         }
 

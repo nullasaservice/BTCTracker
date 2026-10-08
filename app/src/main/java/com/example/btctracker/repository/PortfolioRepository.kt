@@ -15,18 +15,8 @@ class PortfolioRepository(private val storage: Storage) {
 
         val fakeUsd = AppState.fakePriceUsd
 
-        val pricesDeferred = async {
-            val realPrices = PriceApi.fetchBTCPrice(storage.getCoinGeckoApiKey())
-
-            if (fakeUsd != null) {
-                PriceData(
-                    btcUsd = fakeUsd,
-                    btcEur = fakeUsd * realPrices.usdToEur,
-                    usdToEur = realPrices.usdToEur
-                )
-            } else {
-                realPrices
-            }
+        val marketPricesDeferred = async {
+            PriceApi.fetchBTCPrice(storage.getCoinGeckoApiKey())
         }
 
         val addresses = storage.getAddresses()
@@ -70,10 +60,24 @@ class PortfolioRepository(private val storage: Storage) {
             )
         }
 
+        val marketPrices = marketPricesDeferred.await()
+
+        val prices =
+            if (fakeUsd != null) {
+                PriceData(
+                    btcUsd = fakeUsd,
+                    btcEur = fakeUsd * marketPrices.usdToEur,
+                    usdToEur = marketPrices.usdToEur
+                )
+            } else {
+                marketPrices
+            }
+
         Portfolio(
-            prices = pricesDeferred.await(),
+            prices = prices,
             fakePrice = fakeUsd != null,
-            sources = (walletSources + binance + kraken).awaitAll().sortedByRelevance()
+            sources = (walletSources + binance + kraken).awaitAll().sortedByRelevance(),
+            marketUsd = marketPrices.btcUsd
         )
     }
 

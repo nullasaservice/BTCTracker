@@ -6,6 +6,7 @@ import com.example.btctracker.ui.FakePriceDialog
 
 class FakePriceController(
     private val button: Button,
+    private val currentPriceUsd: () -> Double?,
     private val onChanged: () -> Unit
 ) {
 
@@ -15,27 +16,22 @@ class FakePriceController(
 
     fun render() {
 
-        if (AppState.fakePriceUsd == null) {
+        button.text =
+            if (AppState.fakePriceUsd == null) "Add fake price"
+            else "Edit fake price"
 
-            button.text = "Add Fake Price"
-
-            button.setOnClickListener {
-                FakePriceDialog.show(button.context) { value ->
-                    AppState.fakePriceUsd = value
-                    render()
-                    onChanged()
-                }
-            }
-
-        } else {
-
-            button.text = "Remove Fake Price"
-
-            button.setOnClickListener {
-                AppState.fakePriceUsd = null
+        button.setOnClickListener {
+            FakePriceDialog.show(button.context, currentPriceUsd(), AppState.fakePriceUsd) { value ->
+                AppState.fakePriceUsd = value
                 render()
                 onChanged()
             }
         }
+    }
+
+    fun clear() {
+        AppState.fakePriceUsd = null
+        render()
+        onChanged()
     }
 }
