@@ -73,7 +73,7 @@ class PortfolioRepository(private val storage: Storage) {
         Portfolio(
             prices = pricesDeferred.await(),
             fakePrice = fakeUsd != null,
-            sources = (walletSources + binance + kraken).awaitAll()
+            sources = (walletSources + binance + kraken).awaitAll().sortedByRelevance()
         )
     }
 

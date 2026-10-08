@@ -21,6 +21,7 @@ Build setup to know about:
 - Plugin versions are hardcoded in the root `build.gradle.kts` (AGP 8.3.2, Kotlin 1.9.22), and dependencies are hardcoded in `app/build.gradle.kts`. `gradle/libs.versions.toml` is leftover template content (Compose, AGP 9.x) and nothing references it. Don't assume the version catalog is in use.
 - Only `junit` is declared, for `src/test`. `src/androidTest` has no androidx.test or espresso dependencies, so `connectedAndroidTest` won't compile until they're added.
 - The app theme must stay a MaterialComponents/Material3 theme (`Theme.BTCTracker`), because `MaterialCardView` and `TabLayout` crash under plain AppCompat.
+- targetSdk 36 forces edge-to-edge drawing and the app can't opt out, so activity root layouts need `android:fitsSystemWindows="true"`. Without it, the status bar overlaps the content.
 - The build targets JDK 17 (`jvmToolchain(17)`), with minSdk 26 and compile/target SDK 36.
 
 ## Architecture
@@ -29,7 +30,7 @@ The code is layered by package. Each layer only calls the one below it:
 
 - **Activities** (`MainActivity`, `SettingsActivity`): thin wiring only. They inflate the layout, look up views by ID, build the controller, and call `controller.init()`. All behavior lives in the controllers.
 - **`ui/controller/`**: plain classes that receive views and dependencies through the constructor and attach listeners. `MainScreenController.load()` launches a coroutine on `Dispatchers.Main`, calls the repository, and hands the result to `PortfolioView`. `FakePriceController` toggles the fake-price mode and calls back into `load()`.
-- **`ui/PortfolioView` + `ui/SourceCardAdapter`**: render the main screen. The top of the screen is a summary card with the BTC price and the total balance. Below it, a `ViewPager2` "peek" carousel shows one `MaterialCardView` per source (`item_source_card.xml`), with `TabLayout` page dots. Cards with no keys configured open Settings when tapped. `ui/Format` holds the BTC, fiat and address formatting.
+- **`ui/PortfolioView` + `ui/SourceCardAdapter`**: render the main screen. The top of the screen is a summary card with the BTC price and the total balance. Below it, a `ViewPager2` "peek" carousel shows one `MaterialCardView` per source (`item_source_card.xml`), with `TabLayout` page dots. Cards are ordered by `sortedByRelevance()` (`Portfolio.kt`): funded sources first, largest balance first, then failed, then empty, then not configured. After each load the pager resets to the first card. Cards with no keys configured open Settings when tapped. `ui/Format` holds the BTC, fiat and address formatting.
 - **`repository/PortfolioRepository`**: `loadPortfolio()` fetches the price and every source **in parallel** and returns a structured `Portfolio` (`repository/Portfolio.kt`). Each source is a `SourceBalance` whose `SourceStatus` is `Ok(btc)`, `NotConfigured` or `Failed(msg)`. The total counts only `Ok` sources.
 - **`network/`**: stateless `object`s. Each one exposes a `suspend` function that switches to `Dispatchers.IO` itself. Everything goes through `HttpClient`, a thin `HttpURLConnection` wrapper with GET/POST and 10s timeouts that throws `IOException` on non-2xx responses. JSON is parsed with `org.json`.
   - `PriceApi`: CoinGecko simple price (USD/EUR), sent with the `x-cg-demo-api-key` header.

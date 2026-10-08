@@ -73,5 +73,7 @@ class PortfolioView(
         partial.visibility = if (failed > 0) View.VISIBLE else View.GONE
 
         adapter.submit(portfolio.sources, prices)
+        // Order can change between loads, so always start from the most relevant card.
+        pager.setCurrentItem(0, false)
     }
 }

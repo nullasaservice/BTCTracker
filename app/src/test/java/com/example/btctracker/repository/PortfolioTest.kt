@@ -35,4 +35,23 @@ class PortfolioTest {
         assertEquals(0.0, portfolio.totalBtc, 0.0)
         assertEquals(0, portfolio.failedCount)
     }
+
+    @Test
+    fun sortedByRelevancePutsFundedSourcesFirst() {
+        fun src(title: String, status: SourceStatus) =
+            SourceBalance(SourceKind.WALLET, title, null, status)
+
+        val sorted = listOf(
+            src("wallet-small", SourceStatus.Ok(0.1)),
+            src("binance-unconfigured", SourceStatus.NotConfigured),
+            src("empty", SourceStatus.Ok(0.0)),
+            src("failed", SourceStatus.Failed("HTTP 500")),
+            src("kraken-big", SourceStatus.Ok(2.0))
+        ).sortedByRelevance()
+
+        assertEquals(
+            listOf("kraken-big", "wallet-small", "failed", "empty", "binance-unconfigured"),
+            sorted.map { it.title }
+        )
+    }
 }
