@@ -2,17 +2,17 @@ package com.example.btctracker.ui.controller
 
 import android.content.Intent
 import android.widget.ImageButton
-import android.widget.TextView
 import com.example.btctracker.MainActivity
 import com.example.btctracker.SettingsActivity
 import com.example.btctracker.repository.PortfolioRepository
+import com.example.btctracker.ui.PortfolioView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainScreenController(
     private val activity: MainActivity,
-    private val output: TextView,
+    private val portfolioView: PortfolioView,
     private val refreshBtn: ImageButton,
     private val settingsBtn: ImageButton,
     private val fakeController: FakePriceController,
@@ -28,28 +28,30 @@ class MainScreenController(
         }
 
         settingsBtn.setOnClickListener {
-            activity.startActivity(
-                Intent(activity, SettingsActivity::class.java)
-            )
+            openSettings()
         }
 
         load()
     }
 
+    fun openSettings() {
+        activity.startActivity(
+            Intent(activity, SettingsActivity::class.java)
+        )
+    }
+
     fun load() {
 
         CoroutineScope(Dispatchers.Main).launch {
-            output.text = "Loading..."
+            portfolioView.showLoading()
 
             try {
 
-                val result = repo.loadPortfolio()
-
-                output.text = result
+                portfolioView.render(repo.loadPortfolio())
 
             } catch (e: Exception) {
 
-                output.text = "Error: ${e.message}"
+                portfolioView.showError(e.message ?: e.javaClass.simpleName)
             }
         }
 

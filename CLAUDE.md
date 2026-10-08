@@ -19,7 +19,8 @@ BTCTracker is a single-module Android app (`:app`, package `com.example.btctrack
 
 Build setup to know about:
 - Plugin versions are hardcoded in the root `build.gradle.kts` (AGP 8.3.2, Kotlin 1.9.22), and dependencies are hardcoded in `app/build.gradle.kts`. `gradle/libs.versions.toml` is leftover template content (Compose, AGP 9.x) and nothing references it. Don't assume the version catalog is in use.
-- `app/build.gradle.kts` declares no test dependencies (junit, androidx.test, espresso). The template tests in `src/test` and `src/androidTest` won't compile until those dependencies are added.
+- Only `junit` is declared, for `src/test`. `src/androidTest` has no androidx.test or espresso dependencies, so `connectedAndroidTest` won't compile until they're added.
+- The app theme must stay a MaterialComponents/Material3 theme (`Theme.BTCTracker`), because `MaterialCardView` and `TabLayout` crash under plain AppCompat.
 - The build targets JDK 17 (`jvmToolchain(17)`), with minSdk 26 and compile/target SDK 36.
 
 ## Architecture
@@ -27,8 +28,9 @@ Build setup to know about:
 The code is layered by package. Each layer only calls the one below it:
 
 - **Activities** (`MainActivity`, `SettingsActivity`): thin wiring only. They inflate the layout, look up views by ID, build the controller, and call `controller.init()`. All behavior lives in the controllers.
-- **`ui/controller/`**: plain classes that receive views and dependencies through the constructor and attach listeners. `MainScreenController.load()` launches a coroutine on `Dispatchers.Main`, calls the repository, and writes the result into one `TextView`. `FakePriceController` toggles the fake-price mode and calls back into `load()`.
-- **`repository/PortfolioRepository`**: the single place where the screen output is assembled. `loadPortfolio()` fetches the price and every balance in sequence and returns **one preformatted string**. The main screen displays that string as-is, so changing what the main screen shows means editing this string builder.
+- **`ui/controller/`**: plain classes that receive views and dependencies through the constructor and attach listeners. `MainScreenController.load()` launches a coroutine on `Dispatchers.Main`, calls the repository, and hands the result to `PortfolioView`. `FakePriceController` toggles the fake-price mode and calls back into `load()`.
+- **`ui/PortfolioView` + `ui/SourceCardAdapter`**: render the main screen. The top of the screen is a summary card with the BTC price and the total balance. Below it, a `ViewPager2` "peek" carousel shows one `MaterialCardView` per source (`item_source_card.xml`), with `TabLayout` page dots. Cards with no keys configured open Settings when tapped. `ui/Format` holds the BTC, fiat and address formatting.
+- **`repository/PortfolioRepository`**: `loadPortfolio()` fetches the price and every source **in parallel** and returns a structured `Portfolio` (`repository/Portfolio.kt`). Each source is a `SourceBalance` whose `SourceStatus` is `Ok(btc)`, `NotConfigured` or `Failed(msg)`. The total counts only `Ok` sources.
 - **`network/`**: stateless `object`s. Each one exposes a `suspend` function that switches to `Dispatchers.IO` itself. Everything goes through `HttpClient`, a thin `HttpURLConnection` wrapper with GET/POST and 10s timeouts that throws `IOException` on non-2xx responses. JSON is parsed with `org.json`.
   - `PriceApi`: CoinGecko simple price (USD/EUR), sent with the `x-cg-demo-api-key` header.
   - `BlockchainApi`: blockchain.info address balance, in satoshi, converted to BTC.
@@ -43,9 +45,9 @@ Recent commits added Kraken this way:
 1. Add a `network/<Name>Api` object with a `suspend` getter.
 2. Add key/secret getters and setters to `Storage`.
 3. Add `EditText` fields to `activity_settings.xml`, wire them in `SettingsActivity`, and add them to `SettingsScreenController`.
-4. Add a section to `PortfolioRepository.loadPortfolio()` and add its balance to `total`.
+4. Add a `SourceKind` value and an `async { SourceBalance(...) }` entry in `PortfolioRepository.loadPortfolio()`, using `fetchWithKeys`. The new source gets a carousel card and is counted in the total automatically.
 5. Optionally update `Storage.isConfigured()`. It currently checks only addresses and Binance.
 
 ### Error handling
 
-Any exception from any source fails the whole `loadPortfolio()` call. `MainScreenController` catches it and shows `Error: <message>` in place of the full output. Exchanges with no keys configured are skipped and show a "Please add API keys" line instead.
+Per-source exceptions are caught in `PortfolioRepository.fetch`, which turns them into `SourceStatus.Failed`. The error shows on that source's card, and the summary notes the total is partial. Only a price fetch failure reaches `MainScreenController`, which shows `Error: <message>`. `MainActivity.onRestart()` reloads the data, so changes saved in Settings show up right away.
