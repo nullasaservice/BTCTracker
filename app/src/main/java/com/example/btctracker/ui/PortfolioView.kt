@@ -43,6 +43,9 @@ class PortfolioView(
     var marketUsd: Double? = null
         private set
 
+    private var last: Portfolio? = null
+    private var balancesHidden = false
+
     init {
         pager.adapter = adapter
         root.findViewById<View>(R.id.btnClearFake).setOnClickListener { onClearFakePrice() }
@@ -71,7 +74,6 @@ class PortfolioView(
 
         val prices = portfolio.prices
         marketUsd = portfolio.marketUsd
-        val total = portfolio.totalBtc
 
         fakeBanner.visibility = if (portfolio.fakePrice) View.VISIBLE else View.GONE
         fakeTitle.text = "Simulating BTC at ${Format.fiat(prices.btcUsd, "USD")}"
@@ -81,9 +83,8 @@ class PortfolioView(
         priceUsd.text = Format.fiat(prices.btcUsd, "USD")
         priceEur.text = Format.fiat(prices.btcEur, "EUR")
 
-        totalBtc.text = Format.btc(total)
-        totalUsd.text = Format.fiat(total * prices.btcUsd, "USD")
-        totalEur.text = Format.fiat(total * prices.btcEur, "EUR")
+        last = portfolio
+        renderTotals(portfolio)
 
         val failed = portfolio.failedCount
         partial.text =
@@ -94,6 +95,30 @@ class PortfolioView(
         adapter.submit(portfolio.sources, prices)
         // Order can change between loads, so always start from the most relevant card.
         pager.setCurrentItem(0, false)
+    }
+
+    fun setBalancesHidden(hidden: Boolean) {
+        balancesHidden = hidden
+        last?.let(::renderTotals)
+        adapter.balancesHidden = hidden
+        pager.requestTransform()
+    }
+
+    private fun renderTotals(portfolio: Portfolio) {
+
+        if (balancesHidden) {
+            totalBtc.text = HIDDEN
+            totalUsd.text = HIDDEN
+            totalEur.text = HIDDEN
+            return
+        }
+
+        val prices = portfolio.prices
+        val total = portfolio.totalBtc
+
+        totalBtc.text = Format.btc(total)
+        totalUsd.text = Format.fiat(total * prices.btcUsd, "USD")
+        totalEur.text = Format.fiat(total * prices.btcEur, "EUR")
     }
 
     private fun renderFakeChange(pct: Double) {
@@ -119,5 +144,9 @@ class PortfolioView(
 
         fakeChangePill.backgroundTintList =
             ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 0x26))
+    }
+
+    private companion object {
+        const val HIDDEN = "****"
     }
 }

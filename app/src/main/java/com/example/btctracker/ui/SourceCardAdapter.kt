@@ -1,5 +1,8 @@
 package com.example.btctracker.ui
 
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.os.Build
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -19,6 +22,13 @@ class SourceCardAdapter(
     private var sources: List<SourceBalance> = emptyList()
     private var prices: PriceData? = null
 
+    var balancesHidden = false
+        set(value) {
+            field = value
+            // A payload rebinds the existing pages in place, so the pager keeps its position.
+            notifyItemRangeChanged(0, itemCount, PRIVACY_PAYLOAD)
+        }
+
     fun submit(sources: List<SourceBalance>, prices: PriceData) {
         this.sources = sources
         this.prices = prices
@@ -36,6 +46,7 @@ class SourceCardAdapter(
 
     inner class Holder(view: View) : RecyclerView.ViewHolder(view) {
 
+        private val content: View = view.findViewById(R.id.cardContent)
         private val title: TextView = view.findViewById(R.id.txtTitle)
         private val subtitle: TextView = view.findViewById(R.id.txtSubtitle)
         private val balance: TextView = view.findViewById(R.id.txtBalance)
@@ -74,6 +85,24 @@ class SourceCardAdapter(
                     setClickable(false)
                 }
             }
+
+            applyPrivacy()
+        }
+
+        // Blur the whole card on Android 12+; older versions have no blur, so mask the numbers.
+        private fun applyPrivacy() {
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val radius = itemView.resources.getDimension(R.dimen.balance_blur_radius)
+                content.setRenderEffect(
+                    if (balancesHidden) RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.DECAL)
+                    else null
+                )
+            } else if (balancesHidden) {
+                listOf(subtitle, balance, fiatUsd, fiatEur)
+                    .filter { !it.text.isNullOrEmpty() }
+                    .forEach { it.text = MASK }
+            }
         }
 
         private fun showEmptyBalance() {
@@ -93,5 +122,10 @@ class SourceCardAdapter(
             else itemView.setOnClickListener(null)
             itemView.isClickable = clickable
         }
+    }
+
+    private companion object {
+        const val MASK = "•••••"
+        const val PRIVACY_PAYLOAD = "privacy"
     }
 }

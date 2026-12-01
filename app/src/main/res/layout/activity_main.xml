@@ -37,6 +37,15 @@
                 android:src="@drawable/baseline_settings_24"
                 app:tint="?attr/colorOnSurface" />
 
+            <ImageButton
+                android:id="@+id/btnToggleBalances"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Hide balances"
+                android:src="@drawable/baseline_visibility_24"
+                app:tint="?attr/colorOnSurface" />
+
             <Space
                 android:layout_width="0dp"
                 android:layout_height="0dp"

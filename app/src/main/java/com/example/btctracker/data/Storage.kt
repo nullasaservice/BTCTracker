@@ -43,6 +43,12 @@ class Storage(context: Context) {
     fun getAddresses() =
         prefs.getString("addresses", "") ?: ""
 
+    fun setBalancesHidden(v: Boolean) =
+        prefs.edit().putBoolean("balances_hidden", v).apply()
+
+    fun getBalancesHidden() =
+        prefs.getBoolean("balances_hidden", false)
+
     fun isConfigured(): Boolean = getAddresses().isNotBlank()
             || (getBinanceKey().isNotBlank() && getBinanceSecret().isNotBlank())
 }

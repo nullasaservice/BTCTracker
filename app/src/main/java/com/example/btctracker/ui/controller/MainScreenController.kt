@@ -16,12 +16,15 @@ class MainScreenController(
     private val refreshBtn: ImageButton,
     private val settingsBtn: ImageButton,
     private val fakeController: FakePriceController,
+    private val balanceController: BalanceVisibilityController,
     private val repo: PortfolioRepository
 ) {
 
     fun init() {
 
         fakeController.bind()
+        // Before load(), so hidden balances never flash on screen.
+        balanceController.bind()
 
         refreshBtn.setOnClickListener {
             load()
